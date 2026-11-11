@@ -29,15 +29,37 @@ enum BuildingKind {
 
 model Profile {
   id                 String    @id @db.Char(36)
+  firstName          String?   @map("first_name")
+  lastName           String?   @map("last_name")
+  studentCode        String?   @map("student_code")
+  faculty            String?
+  major              String?
+  phone              String?
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
   residentBuildingId String?   @map("resident_building_id") @db.Char(36)
+  user               User      @relation(fields: [id], references: [id], onDelete: Cascade)
   residentBuilding   Building? @relation(fields: [residentBuildingId], references: [id], onDelete: SetNull)
   @@map("profiles")
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Char(36)
+  email        String      @unique
+  passwordHash String      @map("password_hash")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  profile      Profile?
+  roles        UserRole[]
+  inspections  DormRoomInspection[]
+  @@map("users")
 }
 
 model UserRole {
   id     String  @id @default(uuid()) @db.Char(36)
   userId String  @map("user_id") @db.Char(36)
   role   AppRole
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@map("user_roles")
 }
 
@@ -72,6 +94,7 @@ model DormRoomInspection {
   customItems Json    @map("custom_items")
   createdAt  DateTime @default(now()) @map("created_at")
   room       DormRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   @@index([roomId, createdAt])
   @@map("dorm_room_inspections")
 }

@@ -25,7 +25,9 @@ export default function AuthPage() {
   const [signIn, setSignIn] = useState({ email: "", password: "" });
   const [signUp, setSignUp] = useState({ email: "", password: "", firstName: "", lastName: "", studentCode: "" });
 
-  useEffect(() => { if (!PUBLIC_TEST_MODE && !loading && user) nav("/", { replace: true }); }, [user, loading, nav]);
+  useEffect(() => {
+    if (PUBLIC_TEST_MODE && !loading && user) nav("/", { replace: true });
+  }, [user, loading, nav]);
 
   async function enterAs(personaId?: string) {
     setBusy(true);
@@ -39,7 +41,6 @@ export default function AuthPage() {
       await api("/api/auth/login", { method: "POST", body: JSON.stringify({ ...signIn, personaId }) });
       await refresh();
       toast.success("سطح دسترسی شما اعمال شد");
-      nav("/", { replace: true });
     } catch (error) {
       toast.error("ورود ناموفق: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
     } finally {
@@ -54,12 +55,44 @@ export default function AuthPage() {
       await api("/api/auth/signup", { method: "POST", body: JSON.stringify({ ...signUp, personaId: "student-resident" }) });
       await refresh();
       toast.success("ثبت‌نام دانشجویی انجام شد");
-      nav("/", { replace: true });
     } catch (error) {
       toast.error("ثبت‌نام ناموفق: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!DEMO_MODE && !PUBLIC_TEST_MODE && !loading && user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/10 via-background to-accent/10" dir="rtl">
+        <Card className="w-full max-w-3xl shadow-2xl">
+          <CardHeader className="text-center space-y-2">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center"><Building2 className="h-7 w-7" /></div>
+            <CardTitle className="text-2xl">انتخاب بخش سامانه</CardTitle>
+            <p className="text-sm text-muted-foreground">{user.firstName || user.email}، وارد شدید. بخش موردنظر را انتخاب کنید.</p>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="student">
+              <TabsList className="grid grid-cols-3 w-full h-auto mb-5">
+                {GROUPS.map((group) => <TabsTrigger key={group.id} value={group.id} className="gap-2 py-2.5"><span>{group.icon}</span><span className="hidden sm:inline">{group.label}</span></TabsTrigger>)}
+              </TabsList>
+              <TabsContent value="student" className="space-y-4">
+                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">خدمات دانشجویی</p><p className="text-sm text-muted-foreground mt-1">دسترسی به خانه، برنامه، تغذیه، خوابگاه و درخواست‌های دانشجویی.</p></div>
+                <Button className="w-full" onClick={() => nav("/", { replace: true })}>ورود به بخش دانشجویی</Button>
+              </TabsContent>
+              <TabsContent value="organization" className="space-y-4">
+                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">مسئولان و شوراها</p><p className="text-sm text-muted-foreground mt-1">مدیریت درخواست‌ها، خدمات خوابگاه، شوراها و عملیات سازمانی.</p></div>
+                <Button className="w-full" onClick={() => nav("/admin", { replace: true })}>ورود به بخش سازمانی</Button>
+              </TabsContent>
+              <TabsContent value="oversight" className="space-y-4">
+                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">شورای ناظر</p><p className="text-sm text-muted-foreground mt-1">دسترسی کامل به مدیریت سامانه، نقش‌ها و گزارش‌های نظارتی.</p></div>
+                <Button className="w-full" onClick={() => nav("/admin", { replace: true })}>ورود به پنل نظارت</Button>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
