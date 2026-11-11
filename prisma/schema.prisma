@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AppRole {
+  student
+  council_member
+  admin
+  warden
+  services
+  warehouse
+  council_secretary
+  central_council
+  @@map("app_role")
+}
+
+enum BuildingKind {
+  faculty
+  dorm
+  cafeteria
+  other
+  @@map("building_kind")
+}
+
+model Profile {
+  id                 String    @id @db.Char(36)
+  residentBuildingId String?   @map("resident_building_id") @db.Char(36)
+  residentBuilding   Building? @relation(fields: [residentBuildingId], references: [id], onDelete: SetNull)
+  @@map("profiles")
+}
+
+model UserRole {
+  id     String  @id @default(uuid()) @db.Char(36)
+  userId String  @map("user_id") @db.Char(36)
+  role   AppRole
+  @@map("user_roles")
+}
+
+model Building {
+  id        String       @id @default(uuid()) @db.Char(36)
+  name      String       @unique
+  kind      BuildingKind
+  capacity  Int?
+  profiles  Profile[]
+  dormRooms DormRoom[]
+  @@map("buildings")
+}
+
+model DormRoom {
+  id          String               @id @default(uuid()) @db.Char(36)
+  buildingId  String               @map("building_id") @db.Char(36)
+  number      String
+  floor       String
+  capacity    Int
+  building    Building             @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  inspections DormRoomInspection[]
+  @@unique([buildingId, number])
+  @@map("dorm_rooms")
+}
+
+model DormRoomInspection {
+  id         String   @id @default(uuid()) @db.Char(36)
+  roomId     String   @map("room_id") @db.Char(36)
+  userId     String   @map("user_id") @db.Char(36)
+  results    Json
+  details    Json
+  customItems Json    @map("custom_items")
+  createdAt  DateTime @default(now()) @map("created_at")
+  room       DormRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  @@index([roomId, createdAt])
+  @@map("dorm_room_inspections")
+}
