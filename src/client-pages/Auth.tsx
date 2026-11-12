@@ -1,152 +1,38 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Building2 } from "lucide-react";
+import { toast } from "sonner";
 import { api, DEMO_MODE, PUBLIC_TEST_MODE } from "@/lib/api";
 import { DEMO_PERSONAS } from "@/lib/demoData";
+import { hasPermission, type Role } from "@/lib/access";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "sonner";
-import { useAuth } from "@/hooks/useAuth";
-import { Building2, GraduationCap, ShieldCheck, Users } from "lucide-react";
-
-type PersonaGroup = "student" | "organization" | "oversight";
-
-const GROUPS: Array<{ id: PersonaGroup; label: string; description: string; icon: React.ReactNode }> = [
-  { id: "student", label: "دانشجویان", description: "دانشجوی خوابگاهی یا غیردرخوابگاه", icon: <GraduationCap className="h-5 w-5" /> },
-  { id: "organization", label: "مسئولان و شوراها", description: "سرپرست، همیار و شوراهای صنفی", icon: <Users className="h-5 w-5" /> },
-  { id: "oversight", label: "شورای ناظر", description: "سه مقام دارای دسترسی کامل", icon: <ShieldCheck className="h-5 w-5" /> },
-];
+import { Label } from "@/components/ui/label";
 
 export default function AuthPage() {
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const { user, loading, refresh } = useAuth();
   const [busy, setBusy] = useState(false);
-  const [signIn, setSignIn] = useState({ email: "", password: "" });
-  const [signUp, setSignUp] = useState({ email: "", password: "", firstName: "", lastName: "", studentCode: "" });
-
-  useEffect(() => {
-    if (PUBLIC_TEST_MODE && !loading && user) nav("/", { replace: true });
-  }, [user, loading, nav]);
-
-  async function enterAs(personaId?: string) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  useEffect(() => { if (!loading && user) navigate("/", { replace: true }); }, [loading, user, navigate]);
+  async function enter(personaId?: string) {
     setBusy(true);
     try {
-      if (PUBLIC_TEST_MODE && personaId) {
-        sessionStorage.setItem("public-test-persona", personaId);
-        await refresh();
-        nav("/", { replace: true });
-        return;
-      }
-      await api("/api/auth/login", { method: "POST", body: JSON.stringify({ ...signIn, personaId }) });
+      if (PUBLIC_TEST_MODE && personaId) sessionStorage.setItem("public-test-persona", personaId);
+      else await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password, personaId }) });
       await refresh();
-      toast.success("سطح دسترسی شما اعمال شد");
+      navigate("/", { replace: true });
     } catch (error) {
       toast.error("ورود ناموفق: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
-
-  async function doSignUp(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await api("/api/auth/signup", { method: "POST", body: JSON.stringify({ ...signUp, personaId: "student-resident" }) });
-      await refresh();
-      toast.success("ثبت‌نام دانشجویی انجام شد");
-    } catch (error) {
-      toast.error("ثبت‌نام ناموفق: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!DEMO_MODE && !PUBLIC_TEST_MODE && !loading && user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/10 via-background to-accent/10" dir="rtl">
-        <Card className="w-full max-w-3xl shadow-2xl">
-          <CardHeader className="text-center space-y-2">
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center"><Building2 className="h-7 w-7" /></div>
-            <CardTitle className="text-2xl">انتخاب بخش سامانه</CardTitle>
-            <p className="text-sm text-muted-foreground">{user.firstName || user.email}، وارد شدید. بخش موردنظر را انتخاب کنید.</p>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="student">
-              <TabsList className="grid grid-cols-3 w-full h-auto mb-5">
-                {GROUPS.map((group) => <TabsTrigger key={group.id} value={group.id} className="gap-2 py-2.5"><span>{group.icon}</span><span className="hidden sm:inline">{group.label}</span></TabsTrigger>)}
-              </TabsList>
-              <TabsContent value="student" className="space-y-4">
-                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">خدمات دانشجویی</p><p className="text-sm text-muted-foreground mt-1">دسترسی به خانه، برنامه، تغذیه، خوابگاه و درخواست‌های دانشجویی.</p></div>
-                <Button className="w-full" onClick={() => nav("/", { replace: true })}>ورود به بخش دانشجویی</Button>
-              </TabsContent>
-              <TabsContent value="organization" className="space-y-4">
-                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">مسئولان و شوراها</p><p className="text-sm text-muted-foreground mt-1">مدیریت درخواست‌ها، خدمات خوابگاه، شوراها و عملیات سازمانی.</p></div>
-                <Button className="w-full" onClick={() => nav("/admin", { replace: true })}>ورود به بخش سازمانی</Button>
-              </TabsContent>
-              <TabsContent value="oversight" className="space-y-4">
-                <div className="rounded-xl border bg-muted/30 p-4"><p className="font-semibold">شورای ناظر</p><p className="text-sm text-muted-foreground mt-1">دسترسی کامل به مدیریت سامانه، نقش‌ها و گزارش‌های نظارتی.</p></div>
-                <Button className="w-full" onClick={() => nav("/admin", { replace: true })}>ورود به پنل نظارت</Button>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/10 via-background to-accent/10" dir="rtl">
-      <Card className="w-full max-w-3xl shadow-2xl">
-        <CardHeader className="text-center space-y-2">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center"><Building2 className="h-7 w-7" /></div>
-          <CardTitle className="text-2xl">{PUBLIC_TEST_MODE ? "انتخاب نقش آزمایشی" : "ورود به سامانه دانشجویی"}</CardTitle>
-          <p className="text-sm text-muted-foreground">{PUBLIC_TEST_MODE ? "بدون نام کاربری و رمز، نقش موردنظر را برای نمایش انتخاب کنید. این انتخاب محدودیت امنیتی ایجاد نمی‌کند." : "نوع حساب، صفحه‌ها و اختیارهای قابل دسترس را تعیین می‌کند."}</p>
-        </CardHeader>
-        <CardContent>
-          {DEMO_MODE || PUBLIC_TEST_MODE ? (
-            <Tabs defaultValue="student">
-              <TabsList className="grid grid-cols-3 w-full h-auto mb-5">
-                {GROUPS.map((group) => <TabsTrigger key={group.id} value={group.id} className="gap-2 py-2.5">{group.icon}<span className="hidden sm:inline">{group.label}</span></TabsTrigger>)}
-              </TabsList>
-              {GROUPS.map((group) => (
-                <TabsContent key={group.id} value={group.id} className="space-y-3">
-                  <div className="rounded-xl border bg-muted/30 p-3"><p className="font-semibold">{group.label}</p><p className="text-xs text-muted-foreground mt-1">{group.description}</p></div>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {DEMO_PERSONAS.filter((persona) => persona.group === group.id).map((persona) => (
-                      <button key={persona.id} type="button" disabled={busy} onClick={() => enterAs(persona.id)} className="rounded-xl border p-4 text-right hover:border-primary hover:bg-primary/5 transition-colors disabled:opacity-50">
-                        <p className="font-semibold text-sm">{persona.label}</p>
-                        <p className="text-xs text-muted-foreground mt-1 leading-5">{persona.description}</p>
-                      </button>
-                    ))}
-                  </div>
-                  {group.id === "student" && <p className="text-xs text-muted-foreground">وضعیت بومی، نوع دوره، سنوات و خوابگاه بعد از ورود در پروفایل دانشجو نگهداری می‌شود.</p>}
-                </TabsContent>
-              ))}
-            </Tabs>
-          ) : (
-            <Tabs defaultValue="signin">
-              <TabsList className="grid grid-cols-2 w-full mb-4"><TabsTrigger value="signin">ورود</TabsTrigger><TabsTrigger value="signup">ثبت‌نام دانشجو</TabsTrigger></TabsList>
-              <TabsContent value="signin">
-                <form onSubmit={(e) => { e.preventDefault(); void enterAs(); }} className="space-y-3">
-                  <Input type="email" placeholder="ایمیل سازمانی یا دانشگاهی" value={signIn.email} onChange={(e) => setSignIn({ ...signIn, email: e.target.value })} required />
-                  <Input type="password" placeholder="رمز عبور" value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} required />
-                  <Button type="submit" disabled={busy} className="w-full">{busy ? "..." : "ورود"}</Button>
-                </form>
-              </TabsContent>
-              <TabsContent value="signup">
-                <form onSubmit={doSignUp} className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2"><Input placeholder="نام" value={signUp.firstName} onChange={(e) => setSignUp({ ...signUp, firstName: e.target.value })} required /><Input placeholder="نام خانوادگی" value={signUp.lastName} onChange={(e) => setSignUp({ ...signUp, lastName: e.target.value })} required /></div>
-                  <Input placeholder="کد دانشجویی" value={signUp.studentCode} onChange={(e) => setSignUp({ ...signUp, studentCode: e.target.value })} required />
-                  <Input type="email" placeholder="ایمیل دانشگاهی" value={signUp.email} onChange={(e) => setSignUp({ ...signUp, email: e.target.value })} required />
-                  <Input type="password" placeholder="رمز عبور" value={signUp.password} onChange={(e) => setSignUp({ ...signUp, password: e.target.value })} minLength={8} required />
-                  <Button type="submit" disabled={busy} className="w-full">{busy ? "..." : "ثبت‌نام"}</Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+  if (loading || user) return null;
+  const personas = DEMO_PERSONAS.filter((persona) => hasPermission([...persona.user.roles] as Role[], "quality.manage"));
+  return <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4" dir="rtl"><Card className="w-full max-w-md">
+    <CardHeader className="space-y-3 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Building2 className="h-6 w-6" /></div><CardTitle>کنترل کیفیت خوابگاه</CardTitle><p className="text-sm text-muted-foreground">{DEMO_MODE || PUBLIC_TEST_MODE ? "نقش آزمایشی خود را برای ورود انتخاب کنید." : "برای دسترسی به بازرسی اتاق‌ها وارد شوید."}</p></CardHeader>
+    <CardContent>{DEMO_MODE || PUBLIC_TEST_MODE ? <div className="grid gap-2">{personas.map((persona) => <button key={persona.id} type="button" disabled={busy} onClick={() => void enter(persona.id)} className="rounded-lg border p-3 text-right hover:bg-muted disabled:opacity-50"><span className="block font-medium">{persona.label}</span><span className="mt-1 block text-xs text-muted-foreground">{persona.description}</span></button>)}</div> : <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void enter(); }}><div className="space-y-1"><Label htmlFor="email">ایمیل</Label><Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div><div className="space-y-1"><Label htmlFor="password">رمز عبور</Label><Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div><Button type="submit" className="w-full" disabled={busy}>{busy ? "در حال ورود..." : "ورود"}</Button></form>}</CardContent>
+  </Card></div>;
 }

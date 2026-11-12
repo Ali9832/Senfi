@@ -162,7 +162,7 @@ export default function Admin() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto" dir="rtl">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
+      <h1 className="text-xl sm:text-2xl font-bold flex flex-wrap items-center gap-2">
         <BarChart3 className="h-6 w-6 text-primary" /> پنل مدیریت
         <Badge variant="secondary">{publicTest ? "آزمایش بدون ورود" : "نقش: ادمین"}</Badge>
       </h1>
@@ -198,9 +198,9 @@ export default function Admin() {
             <CardHeader><CardTitle className="text-base">افزودن ساختمان</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                <Input placeholder="نام ساختمان" value={newName} onChange={(e) => setNewName(e.target.value)} className="flex-1 min-w-[200px]" />
+                <Input placeholder="نام ساختمان" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full sm:flex-1 sm:min-w-[200px]" />
                 <Select value={newKind} onValueChange={setNewKind}>
-                  <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="faculty">دانشکده</SelectItem>
                     <SelectItem value="dorm">خوابگاه</SelectItem>

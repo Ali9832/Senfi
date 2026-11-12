@@ -10,6 +10,7 @@ export default {
       screens: { "2xl": "1400px" },
     },
     extend: {
+      fontFamily: { vazir: ["Vazirmatn", "Tahoma", "sans-serif"] },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

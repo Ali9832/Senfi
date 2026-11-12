@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PUBLIC_TEST_MODE } from "@/lib/api";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -256,6 +256,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { conversations, activeId, draft, setDraft, send } = useChat();
   const activeChat = conversations.find((conversation) => conversation.id === activeId) ?? conversations[0];
 
+  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+
   async function returnToOwner() {
     const personaId = localStorage.getItem("demo-owner-persona") || "student-affairs-director";
     await api("/api/auth/login", { method: "POST", body: JSON.stringify({ personaId }) });
@@ -278,14 +280,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 right-0 h-full bg-primary z-30 flex flex-col transition-all duration-300 shadow-2xl",
-          collapsed ? "w-16" : "w-64",
+          "fixed top-0 right-0 h-full max-w-[85vw] bg-primary z-30 flex flex-col transition-all duration-300 shadow-2xl",
+          collapsed ? "w-64 lg:w-16" : "w-64",
           sidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
         )}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-5 border-b border-white/20">
-          {!collapsed && (
+          {(!collapsed || sidebarOpen) && (
             <div>
               <p className="text-primary-foreground font-bold text-base leading-tight">سامانه دانشجویی</p>
               <p className="text-primary-foreground/60 text-xs mt-0.5">دانشگاه صنعتی</p>
@@ -300,14 +302,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setSidebarOpen(false); }}>
           {buildNavItems(user?.studentProfile?.housing === "resident").filter((item) => !item.permission || can(item.permission)).map((item) => (
-            <NavGroup key={item.label} item={item} collapsed={collapsed} can={can} />
+            <NavGroup key={item.label} item={item} collapsed={collapsed && !sidebarOpen} can={can} />
           ))}
         </nav>
 
         {/* Footer */}
-        {!collapsed && (
+        {(!collapsed || sidebarOpen) && (
           <div className="px-4 py-3 border-t border-white/20">
             <p className="text-primary-foreground/40 text-xs text-center">نسخه ۱.۰.۰</p>
           </div>
@@ -317,14 +319,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div
         className={cn(
-          "flex-1 flex flex-col min-h-screen transition-all duration-300",
+          "min-w-0 flex-1 flex flex-col min-h-screen transition-all duration-300",
           collapsed ? "lg:mr-16" : "lg:mr-64"
         )}
       >
         {/* Top bar */}
-        <header className="sticky top-0 z-10 bg-background border-b border-border px-4 py-3 flex items-center gap-4 shadow-sm">
+        <header className="sticky top-0 z-10 bg-background border-b border-border px-2 sm:px-4 py-2 sm:py-3 flex items-center gap-1 sm:gap-4 shadow-sm">
           <button
             onClick={() => setSidebarOpen(true)}
+            aria-label="باز کردن منو"
             className="lg:hidden p-2 rounded-lg text-foreground hover:bg-muted"
           >
             <Menu className="h-5 w-5" />
@@ -342,10 +345,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <span className="hidden sm:inline">بازگشت</span>
             </Button>
           )}
-          <div className="flex-1 flex items-center">
+          <div className="min-w-0 flex-1 flex items-center">
             <LiveClock compact />
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex shrink-0 items-center gap-0 sm:gap-2 text-sm text-muted-foreground">
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -378,7 +381,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <span className="text-xs bg-accent/30 text-accent-foreground px-2 py-0.5 rounded-full">{fullAccess ? "شورای ناظر · دسترسی کامل" : ROLE_LABELS[roles[roles.length - 1]] ?? "کاربر"}</span>
+            <span className="hidden md:inline text-xs bg-accent/30 text-accent-foreground px-2 py-0.5 rounded-full">{fullAccess ? "شورای ناظر · دسترسی کامل" : ROLE_LABELS[roles[roles.length - 1]] ?? "کاربر"}</span>
             <Button variant="ghost" size="sm" onClick={signOut} className="gap-1">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">{PUBLIC_TEST_MODE ? "تغییر نقش" : "خروج"}</span>
@@ -387,12 +390,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6">{children}</main>
       </div>
       <button
         type="button"
         onClick={() => setChatOpen(true)}
-        className="fixed bottom-6 left-6 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
+        className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
         aria-label="چت آنلاین با روابط عمومی"
       >
         <MessageCircle className="h-6 w-6" />
