@@ -274,7 +274,7 @@ export default function DormInspection() {
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5 text-primary" />بازرسی کیفیت خوابگاه
             </CardTitle>
-            <p className="text-sm leading-7 text-muted-foreground">خوابگاه و اتاق مورد بازرسی را انتخاب کنید</p>
+            <p className="text-sm leading-7 text-muted-foreground">خوابگاه و بخش مورد بازرسی را انتخاب کنید</p>
           </CardHeader>
           <CardContent>
             <form onSubmit={form.handleSubmit(onStart, onInvalid)} className="space-y-5">
@@ -294,10 +294,11 @@ export default function DormInspection() {
               <div>
                 <Label>بخش مورد بازرسی</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
-                  {(["room"] as DormType[]).map((t) => (
+                  {(Object.keys(TYPE_META) as DormType[]).map((t) => (
                     <Button
                       key={t}
                       type="button"
+                      aria-pressed={watchType === t}
                       variant={watchType === t ? "default" : "outline"}
                       className="h-11 text-sm font-medium"
                       onClick={() => { form.setValue("inspectionType", t, { shouldValidate: true }); form.setValue("locationValue", ""); }}

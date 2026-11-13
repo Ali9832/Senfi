@@ -60,6 +60,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     if (path === "/api/qc/inspections" && method === "POST" && typeof init.body === "string") {
       const body = JSON.parse(init.body);
+      if (body.inspectionType !== "room") {
+        const buildingId = body.buildingId ?? body.facultyId;
+        const key = `demo-dorm-area-inspections-${buildingId}`;
+        const inspection = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...body };
+        localStorage.setItem(key, JSON.stringify([inspection, ...JSON.parse(localStorage.getItem(key) || "[]")]));
+        return { inspection } as T;
+      }
       if (body.inspectionType === "room") {
         const buildingId = body.buildingId ?? body.facultyId;
         const rooms = JSON.parse(localStorage.getItem(`demo-dorm-rooms-${buildingId}`) || "[]") as Array<{ id: string; number: string }>;
