@@ -82,6 +82,8 @@ model DormRoom {
   block       String               @default("")
   floor       String
   capacity    Int
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
   building    Building             @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   inspections DormRoomInspection[]
   @@unique([buildingId, block, number])
