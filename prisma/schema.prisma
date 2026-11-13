@@ -79,11 +79,12 @@ model DormRoom {
   id          String               @id @default(uuid()) @db.Char(36)
   buildingId  String               @map("building_id") @db.Char(36)
   number      String
+  block       String               @default("")
   floor       String
   capacity    Int
   building    Building             @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   inspections DormRoomInspection[]
-  @@unique([buildingId, number])
+  @@unique([buildingId, block, number])
   @@map("dorm_rooms")
 }
 
@@ -107,6 +108,7 @@ model DormAreaInspection {
   userId         String   @map("user_id") @db.Char(36)
   inspectionType String   @map("inspection_type")
   locationValue  String   @map("location_value")
+  block          String   @default("")
   results        Json
   details        Json
   customItems    Json     @map("custom_items")

@@ -49,11 +49,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (roomPath) {
       const [, buildingId, roomId, inspections] = roomPath;
       const key = `demo-dorm-rooms-${buildingId}`;
-      const rooms = JSON.parse(localStorage.getItem(key) || "[]") as Array<{ id: string; number: string; floor: string; capacity: number }>;
+      const rooms = JSON.parse(localStorage.getItem(key) || "[]") as Array<{ id: string; number: string; block: string; floor: string; capacity: number }>;
       if (inspections && roomId) return { inspections: JSON.parse(localStorage.getItem(`demo-room-inspections-${roomId}`) || "[]") } as T;
       if (method === "GET") return { rooms } as T;
       const body = typeof init.body === "string" ? JSON.parse(init.body) : {};
-      if (rooms.some((room) => room.number === body.number && room.id !== roomId)) throw Object.assign(new Error("Duplicate room"), { status: 409 });
+      if (!/^[0-9]+$/.test(body.number ?? "") || !body.block?.trim()) throw Object.assign(new Error("Invalid room or block"), { status: 400 });
+      if (rooms.some((room) => room.number === body.number && (room.block || "") === body.block && room.id !== roomId)) throw Object.assign(new Error("Duplicate room"), { status: 409 });
       const room = { id: roomId || crypto.randomUUID(), ...body };
       localStorage.setItem(key, JSON.stringify(roomId ? rooms.map((item) => item.id === roomId ? room : item) : [...rooms, room]));
       return { room } as T;
@@ -69,7 +70,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       }
       if (body.inspectionType === "room") {
         const buildingId = body.buildingId ?? body.facultyId;
-        const rooms = JSON.parse(localStorage.getItem(`demo-dorm-rooms-${buildingId}`) || "[]") as Array<{ id: string; number: string }>;
+        const rooms = JSON.parse(localStorage.getItem(`demo-dorm-rooms-${buildingId}`) || "[]") as Array<{ id: string; number: string; block: string }>;
         const room = rooms.find((item) => item.number === body.locationValue);
         if (!room) throw Object.assign(new Error("Room not found"), { status: 404 });
         const key = `demo-room-inspections-${room.id}`;

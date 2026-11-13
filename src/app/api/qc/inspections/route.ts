@@ -13,6 +13,8 @@ const baseInspectionInput = z
     buildingId: z.string().uuid().optional(),
     facultyId: z.string().uuid().optional(),
     inspectionType: z.enum(["room", "hallway", "restroom", "bathroom", "kitchen", "gym", "studyroom", "laundry", "prayer", "yard"]),
+    block: z.string().trim().min(1).max(100),
+    roomId: z.string().uuid().optional(),
     locationValue: z.string().trim().min(1).max(500),
     results: z.record(z.string().min(1), z.enum(["ok", "notok"])),
     details: z.record(z.string(), z.string().max(10_000)),
@@ -83,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (!building) return NextResponse.json({ error: "Dormitory not found." }, { status: 404 });
     const inspection = await prisma.dormAreaInspection.create({ data: {
       buildingId, userId: auth.userId, inspectionType: body.inspectionType,
-      locationValue: body.locationValue, results: body.results, details: body.details, customItems: body.customItems,
+      block: body.block, locationValue: body.locationValue, results: body.results, details: body.details, customItems: body.customItems,
     } });
     return NextResponse.json({ inspection }, { status: 201 });
   }
@@ -91,6 +93,8 @@ export async function POST(req: NextRequest) {
   const room = await prisma.dormRoom.findFirst({
     where: {
       buildingId,
+      ...(body.roomId ? { id: body.roomId } : {}),
+      block: body.block,
       number: body.locationValue,
       building: { kind: BuildingKind.dorm },
     },

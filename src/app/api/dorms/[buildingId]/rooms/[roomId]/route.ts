@@ -5,7 +5,8 @@ import { getAuth, hasRole } from "@/lib/server/auth";
 import { prisma } from "@/lib/server/prisma";
 
 const input = z.object({
-  number: z.string().trim().min(1).max(100),
+  number: z.string().trim().min(1).max(100).regex(/^[0-9]+$/),
+    block: z.string().trim().min(1).max(100),
   floor: z.string().trim().min(1).max(100),
   capacity: z.number().int().min(1).max(1000),
 }).strict();

@@ -128,6 +128,7 @@ const CHECKLISTS: Record<DormType, Item[]> = {
 
 const schema = z.object({
   dormId: z.string().min(1, "لطفاً خوابگاه را انتخاب کنید"),
+  block: z.string().min(1, "لطفاً بلوک را وارد کنید"),
   inspectionType: z.string().min(1, "لطفاً بخش مورد بازرسی را انتخاب کنید"),
   locationValue: z.string().trim().min(1, "لطفاً شماره/طبقه را وارد کنید"),
 });
@@ -135,7 +136,7 @@ type FormData = z.infer<typeof schema>;
 
 type Result = "ok" | "notok" | null;
 type Dorm = { id: string; name: string };
-type Room = { id: string; number: string; floor: string; capacity: number };
+type Room = { id: string; number: string; block: string; floor: string; capacity: number };
 type RoomInspection = { id: string; createdAt: string; results: Record<string, "ok" | "notok">; details: Record<string, string>; customItems: { id: string; label: string }[] };
 
 export default function DormInspection() {
@@ -160,13 +161,13 @@ export default function DormInspection() {
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { dormId: "", inspectionType: "room", locationValue: "" },
+    defaultValues: { dormId: "", block: "", inspectionType: "room", locationValue: "" },
     mode: "onChange",
   });
   const watchType = form.watch("inspectionType") as DormType;
   const watchDorm = form.watch("dormId");
   const watchLocation = form.watch("locationValue");
-  const selectedRoom = rooms.find((room) => room.number === watchLocation);
+  const selectedRoom = rooms.find((room) => room.id === watchLocation);
 
   useEffect(() => {
     api<{ buildings: Dorm[] }>("/api/buildings?kind=dorm")
@@ -254,7 +255,9 @@ export default function DormInspection() {
     const { error } = await api("/api/qc/inspections", { method: "POST", body: JSON.stringify({
       facultyId: formData.dormId,
       inspectionType: formData.inspectionType,
-      locationValue: formData.locationValue,
+      locationValue: formData.inspectionType === "room" ? selectedRoom?.number : formData.locationValue,
+      block: formData.inspectionType === "room" ? selectedRoom?.block : formData.block,
+      roomId: formData.inspectionType === "room" ? selectedRoom?.id : undefined,
       results,
       details,
       customItems,
@@ -262,7 +265,7 @@ export default function DormInspection() {
     setSubmitting(false);
     if (error) { toast.error("خطا در ثبت: " + error.message); return; }
     toast.success("گزارش بازرسی خوابگاه با موفقیت ثبت شد");
-    form.reset({ dormId: "", inspectionType: "room", locationValue: "" });
+    form.reset({ dormId: "", block: "", inspectionType: "room", locationValue: "" });
     setStep("form");
   };
 
@@ -292,6 +295,12 @@ export default function DormInspection() {
               </div>
 
               <div>
+                <Label htmlFor="inspection-block">بلوک</Label>
+                <Input id="inspection-block" {...form.register("block", { onChange: () => form.setValue("locationValue", "") })} placeholder="مثلاً B1" />
+                {form.formState.errors.block && <p className="text-xs text-destructive mt-1">{form.formState.errors.block.message}</p>}
+              </div>
+
+              <div>
                 <Label>بخش مورد بازرسی</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                   {(Object.keys(TYPE_META) as DormType[]).map((t) => (
@@ -312,10 +321,11 @@ export default function DormInspection() {
               <div>
                 <Label>{TYPE_META[watchType].field}</Label>
                 {watchType === "room" ? <>
-                  <Select value={watchLocation} onValueChange={(value) => form.setValue("locationValue", value, { shouldValidate: true })} disabled={!watchDorm || roomsLoading || roomsError}>
+                  <Select value={watchLocation} onValueChange={(value) => form.setValue("locationValue", value, { shouldValidate: true })} disabled={!watchDorm || !form.watch("block").trim() || roomsLoading || roomsError}>
                     <SelectTrigger className={form.formState.errors.locationValue ? "border-destructive" : ""}><SelectValue placeholder={roomsLoading ? "در حال دریافت اتاق‌ها..." : "انتخاب اتاق"} /></SelectTrigger>
-                    <SelectContent>{rooms.map((room) => <SelectItem key={room.id} value={room.number}>اتاق {room.number} · طبقه {room.floor} · ظرفیت {room.capacity}</SelectItem>)}</SelectContent>
+                    <SelectContent>{rooms.filter((room) => (room.block || "").trim().toLowerCase() === form.watch("block").trim().toLowerCase()).map((room) => <SelectItem key={room.id} value={room.id}>اتاق {room.number} · طبقه {room.floor} · ظرفیت {room.capacity}</SelectItem>)}</SelectContent>
                   </Select>
+                  {watchDorm && form.watch("block").trim() && !roomsLoading && !roomsError && !rooms.some((room) => (room.block || "").trim().toLowerCase() === form.watch("block").trim().toLowerCase()) && <p className="text-xs text-muted-foreground mt-1">اتاقی برای این بلوک ثبت نشده است.</p>}
                   {roomsError && <p role="alert" className="text-xs text-destructive mt-1">دریافت اتاق‌ها ناموفق بود. دوباره خوابگاه را انتخاب کنید.</p>}
                   {watchDorm && !roomsLoading && !roomsError && rooms.length === 0 && <p className="text-xs text-muted-foreground mt-1">اتاقی ثبت نشده است؛ مدیر باید ابتدا اتاق را اضافه کند.</p>}
                 </> : <Input {...form.register("locationValue")} placeholder={TYPE_META[watchType].placeholder} className={form.formState.errors.locationValue ? "border-destructive" : ""} />}
@@ -343,8 +353,8 @@ export default function DormInspection() {
     <div className="max-w-2xl mx-auto py-6 px-4" dir="rtl">
       <Card>
         <CardHeader>
-          <CardTitle>{TYPE_META[formData!.inspectionType as DormType].title} {formData!.locationValue}</CardTitle>
-          <p className="text-sm text-muted-foreground">{dormName}</p>
+          <CardTitle>{TYPE_META[formData!.inspectionType as DormType].title} {formData!.inspectionType === "room" ? selectedRoom?.number : formData!.locationValue}</CardTitle>
+          <p className="text-sm text-muted-foreground">{dormName} · بلوک {formData!.block}</p>
         </CardHeader>
         <CardContent className="space-y-2">
           {items.map((it) => {

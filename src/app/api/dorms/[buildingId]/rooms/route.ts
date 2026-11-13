@@ -7,7 +7,8 @@ import { Prisma } from "@prisma/client";
 
 const dormRoomInput = z
   .object({
-    number: z.string().trim().min(1).max(100),
+    number: z.string().trim().min(1).max(100).regex(/^[0-9]+$/),
+    block: z.string().trim().min(1).max(100),
     floor: z.string().trim().min(1).max(100),
     capacity: z.number().int().min(1).max(1000),
   })
